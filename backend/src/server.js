@@ -5,13 +5,17 @@ const { Server } = require('socket.io');
 const cors = require('cors');
 const helmet = require('helmet');
 const connectDB = require('./config/db');
+const seedData = require('./config/seeder');
 
 // Route files
 const sensorRoutes = require('./routes/sensorRoutes');
 const reportRoutes = require('./routes/reportRoutes');
+const healthRoutes = require('./routes/healthRoutes');
 
 // Connect to Database
-connectDB();
+connectDB().then(() => {
+    seedData();
+});
 
 const app = express();
 const server = http.createServer(app);
@@ -32,12 +36,19 @@ app.use(cors());
 // Body Parser
 app.use(express.json());
 
+// Request logger middleware
+app.use((req, res, next) => {
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} called`);
+    next();
+});
+
 // Pass io instance to the app so it can be accessed in controllers
 app.set('socketio', io);
 
 // Mount routers
 app.use('/api/sensors', sensorRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api', healthRoutes);
 
 // Socket.io connection logic
 io.on('connection', (socket) => {

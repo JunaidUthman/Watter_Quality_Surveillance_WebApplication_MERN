@@ -1,138 +1,144 @@
-import React from 'react';
-import { Droplet, Thermometer, Wind, Power } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+import { Settings, Cpu, ToggleRight, CheckCircle2, AlertCircle, Loader2, Thermometer, Droplet, Wind, Zap } from 'lucide-react';
 
-const Sensors = ({ lastReading }) => {
-    // Demo data if no reading exists yet
-    const data = lastReading || {
-        ph: 7.0,
-        temperature: 25,
-        turbidity: 0.5,
-        status: 'SAINE',
-        pumpState: 'OFF'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const Sensors = () => {
+    const [sensors, setSensors] = useState([]);
+    const [actuators, setActuators] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    const fetchData = async () => {
+        try {
+            setLoading(true);
+            const [sensorRes, actuatorRes] = await Promise.all([
+                axios.get(`${API_URL}/api/sensors`),
+                axios.get(`${API_URL}/api/actuators`)
+            ]);
+
+            if (sensorRes.data.success) setSensors(sensorRes.data.data);
+            if (actuatorRes.data.success) setActuators(actuatorRes.data.data);
+        } catch (err) {
+            console.error('Error fetching hardware health:', err);
+        } finally {
+            setLoading(false);
+        }
     };
 
-    const getPhColor = (val) => {
-        if (val < 6.5 || val > 8.5) return 'var(--danger)';
-        if (val < 6.8 || val > 8.2) return 'var(--warning)';
-        return 'var(--success)';
-    };
+    useEffect(() => {
+        fetchData();
+    }, []);
 
-    const getTempColor = (val) => {
-        if (val < 20 || val > 30) return 'var(--danger)';
-        return 'var(--success)';
-    };
-
-    const getTurbColor = (val) => {
-        if (val > 2.0) return 'var(--danger)';
-        return 'var(--success)';
+    const getFuncIcon = (func) => {
+        switch (func.toLowerCase()) {
+            case 'ph': return <Droplet size={18} color="var(--primary)" />;
+            case 'temperature': return <Thermometer size={18} color="#f43f5e" />;
+            case 'turbidity': return <Wind size={18} color="var(--warning)" />;
+            case 'tds': return <Zap size={18} color="#a855f7" />;
+            case 'water_pump': return <ToggleRight size={18} color="var(--primary)" />;
+            default: return <Cpu size={18} />;
+        }
     };
 
     return (
         <div className="main-content">
-            <header style={{ marginBottom: '2rem' }}>
-                <h1 style={{ fontSize: '1.875rem', fontWeight: 'bold' }}>Real-time Monitoring</h1>
-                <p style={{ color: 'var(--text-muted)' }}>Live telemetry from Edge Gateway (Node-RED)</p>
+            <header style={{ marginBottom: '2.5rem' }}>
+                <h1 style={{ fontSize: '1.875rem', fontWeight: 'bold' }}>Hardware Health</h1>
+                <p style={{ color: 'var(--text-muted)' }}>Monitor and manage the status of all aquarium components</p>
             </header>
 
-            <div className="grid">
-                <SensorCard
-                    title="pH Level"
-                    value={data.ph}
-                    unit=""
-                    icon={<Droplet size={24} />}
-                    color={getPhColor(data.ph)}
-                />
-                <SensorCard
-                    title="Temperature"
-                    value={data.temperature}
-                    unit="°C"
-                    icon={<Thermometer size={24} />}
-                    color={getTempColor(data.temperature)}
-                />
-                <SensorCard
-                    title="Turbidity"
-                    value={data.turbidity}
-                    unit=" NTU"
-                    icon={<Wind size={24} />}
-                    color={getTurbColor(data.turbidity)}
-                />
-            </div>
-
-            <div className="glass-card" style={{ marginTop: '2rem' }}>
-                <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    Actuators Controls
-                </h3>
-
-                <div style={actuatorGrid}>
-                    <div style={actuatorItem}>
-                        <div style={iconContainer(data.pumpState === 'ON')}>
-                            <Power
-                                size={32}
-                                className={data.pumpState === 'ON' ? 'spin-slow' : ''}
-                                color={data.pumpState === 'ON' ? 'var(--primary)' : 'var(--text-muted)'}
-                            />
-                        </div>
-                        <div style={{ marginLeft: '1.5rem' }}>
-                            <h4 style={{ fontSize: '1.125rem' }}>Filtration Pump</h4>
-                            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
-                                State: <span style={{ color: data.pumpState === 'ON' ? 'var(--success)' : 'var(--text-muted)', fontWeight: 'bold' }}>
-                                    {data.pumpState}
-                                </span>
-                            </p>
-                        </div>
-                    </div>
-
-                    <div style={statusBox(data.status)}>
-                        <div style={{ fontWeight: 'bold' }}>Water Status</div>
-                        <div style={{ fontSize: '2rem', marginTop: '4px' }}>{data.status}</div>
-                    </div>
+            {loading ? (
+                <div style={{ display: 'flex', justifyContent: 'center', padding: '100px' }}>
+                    <Loader2 size={40} className="spin-slow" color="var(--primary)" />
                 </div>
-            </div>
+            ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
+
+                    {/* Sensors Table */}
+                    <section>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1rem' }}>
+                            <div className="icon-box"><Cpu size={20} color="var(--primary)" /></div>
+                            <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>System Sensors</h2>
+                        </div>
+                        <div className="glass-card" style={{ padding: '0' }}>
+                            <table className="health-table">
+                                <thead>
+                                    <tr>
+                                        <th>Device Name</th>
+                                        <th>Functionality</th>
+                                        <th>Status</th>
+                                        <th>Last Check</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {sensors.map((sensor) => (
+                                        <tr key={sensor._id}>
+                                            <td style={{ fontWeight: '600' }}>{sensor.name}</td>
+                                            <td>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {getFuncIcon(sensor.functionality)}
+                                                    <span style={{ textTransform: 'capitalize' }}>{sensor.functionality}</span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span className={`status-badge ${sensor.status === 'working' ? 'status-working' : 'status-broken'}`}>
+                                                    {sensor.status === 'working' ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+                                                    {sensor.status}
+                                                </span>
+                                            </td>
+                                            <td style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>Today, 2:45 PM</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    {/* Actuators Table */}
+                    <section>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '1rem' }}>
+                            <div className="icon-box"><Settings size={20} color="var(--primary)" /></div>
+                            <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>System Actuators</h2>
+                        </div>
+                        <div className="glass-card" style={{ padding: '0' }}>
+                            <table className="health-table">
+                                <thead>
+                                    <tr>
+                                        <th>Device Name</th>
+                                        <th>Functionality</th>
+                                        <th>Status</th>
+                                        <th>Last Operation</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {actuators.map((actuator) => (
+                                        <tr key={actuator._id}>
+                                            <td style={{ fontWeight: '600' }}>{actuator.name}</td>
+                                            <td>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    {getFuncIcon(actuator.functionality)}
+                                                    <span style={{ textTransform: 'capitalize' }}>{actuator.functionality.replace('_', ' ')}</span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span className={`status-badge ${actuator.status === 'working' ? 'status-working' : 'status-broken'}`}>
+                                                    {actuator.status === 'working' ? <CheckCircle2 size={12} /> : <AlertCircle size={12} />}
+                                                    {actuator.status}
+                                                </span>
+                                            </td>
+                                            <td style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>10 mins ago</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                </div>
+            )}
         </div>
     );
 };
-
-const SensorCard = ({ title, value, unit, icon, color }) => (
-    <div className="glass-card" style={{ borderLeft: `4px solid ${color}` }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-            <span style={{ fontSize: '0.875rem', textTransform: 'uppercase', fontWeight: '600', letterSpacing: '0.05em' }}>{title}</span>
-            {icon}
-        </div>
-        <div style={{ fontSize: '2.5rem', fontWeight: 'bold' }}>
-            {value}<span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>{unit}</span>
-        </div>
-    </div>
-);
-
-const actuatorGrid = {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-    gap: '2rem',
-    alignItems: 'center',
-};
-
-const actuatorItem = {
-    display: 'flex',
-    alignItems: 'center',
-};
-
-const iconContainer = (isActive) => ({
-    width: '64px',
-    height: '64px',
-    borderRadius: '1rem',
-    backgroundColor: isActive ? 'rgba(0, 210, 255, 0.1)' : 'rgba(255, 255, 255, 0.05)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-});
-
-const statusBox = (status) => ({
-    padding: '1.5rem',
-    borderRadius: '1rem',
-    textAlign: 'center',
-    backgroundColor: status === 'SAINE' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-    color: status === 'SAINE' ? 'var(--success)' : 'var(--danger)',
-    border: `1px solid ${status === 'SAINE' ? 'var(--success)' : 'var(--danger)'}`,
-});
 
 export default Sensors;
