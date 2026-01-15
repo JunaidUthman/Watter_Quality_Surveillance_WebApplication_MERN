@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import axios from 'axios';
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
-import { AlertTriangle, Loader2, Download, FileText, Droplets } from 'lucide-react';
+import { Loader2, Download, FileText, Droplets } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -26,12 +26,19 @@ const Reports = () => {
                 url += `&startDate=${customRange.start}&endDate=${customRange.end}`;
             }
             const res = await axios.get(url);
+            console.log('--- FRONTEND REPORT DEBUG ---');
+            console.log('API URL:', url);
+            console.log('API Response Data:', res.data);
+
             if (res.data.success) {
+                const reportData = res.data.data;
                 setStats({
-                    ...res.data.data,
+                    ...reportData,
                     dateRange: res.data.dateRange || { start: null, end: null }
                 });
+                console.log('SUCCESS: State updated with', reportData.history?.length || 0, 'history points.');
             }
+            console.log('--- DEBUG END ---');
         } catch (err) {
             console.error('Error fetching stats:', err);
         } finally {
@@ -48,17 +55,14 @@ const Reports = () => {
 
         try {
             setIsDownloading(true);
-
-            // Wait to ensure all animations and SVG paints are stable
-            await new Promise(resolve => setTimeout(resolve, 800));
+            await new Promise(resolve => setTimeout(resolve, 1500)); // Buffer for rendering deep data
 
             const canvas = await html2canvas(reportRef.current, {
-                scale: 3, // High precision
+                scale: 3,
                 useCORS: true,
                 backgroundColor: '#ffffff',
                 logging: false,
-                width: 1123,
-                // Captured at full content height
+                width: 1123
             });
 
             const imgData = canvas.toDataURL('image/png');
@@ -82,7 +86,7 @@ const Reports = () => {
             const marginY = (pdfHeight - finalHeight) / 2;
 
             pdf.addImage(imgData, 'PNG', marginX, marginY, finalWidth, finalHeight);
-            pdf.save(`Aquarium_Official_Audit_${new Date().toISOString().split('T')[0]}.pdf`);
+            pdf.save(`Aquarium_Audit_HighFidelity_${new Date().toISOString().split('T')[0]}.pdf`);
         } catch (err) {
             console.error('PDF Generation error:', err);
         } finally {
@@ -101,7 +105,7 @@ const Reports = () => {
             <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
                 <div>
                     <h1 style={{ fontSize: '1.875rem', fontWeight: 'bold' }}>Analytics & Reports</h1>
-                    <p style={{ color: 'var(--text-muted)' }}>Professional auditing and traceability system</p>
+                    <p style={{ color: 'var(--text-muted)' }}>Professional high-density audit system</p>
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -165,7 +169,7 @@ const Reports = () => {
                             className="download-btn-v3"
                         >
                             {isDownloading ? <Loader2 size={16} className="spin-slow" /> : <Download size={16} />}
-                            {isDownloading ? 'Finalizing PDF...' : 'Download Official Audit'}
+                            {isDownloading ? 'Processing High-Res Graphics...' : 'Download Official Audit'}
                         </button>
                     </div>
 
@@ -186,6 +190,7 @@ const Reports = () => {
                             flexDirection: 'column'
                         }}
                     >
+                        {/* Header Section */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '3px solid #1a202c', paddingBottom: '25px', marginBottom: '40px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
                                 <Droplets size={50} color="#2b6cb0" />
@@ -194,137 +199,149 @@ const Reports = () => {
                                         Junaid & Salhi organization
                                     </h1>
                                     <div style={{ fontSize: '16px', color: '#4a5568', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                                        Automated Water Surveillance Division
+                                        High-Density Environmental Audit
                                     </div>
                                 </div>
                             </div>
                             <div style={{ textAlign: 'right' }}>
                                 <div style={{ fontSize: '22px', fontWeight: '900', color: '#1a202c' }}>REF-{Math.floor(Date.now() / 100000)}</div>
-                                <div style={{ fontSize: '11px', color: '#718096', fontWeight: '900', background: '#f7fafc', padding: '4px 8px', borderRadius: '4px', marginTop: '5px' }}>DOC STATUS: VERIFIED AUDIT</div>
+                                <div style={{ fontSize: '11px', color: '#718096', fontWeight: '900', background: '#f7fafc', padding: '4px 8px', borderRadius: '4px', marginTop: '5px' }}>DOC STATUS: VERIFIED</div>
                             </div>
                         </div>
 
+                        {/* Summary Narrative */}
                         <div style={{ marginBottom: '40px', padding: '25px', background: '#f8fafc', borderLeft: '5px solid #2b6cb0', borderRadius: '0 4px 4px 0' }}>
                             <h2 style={{ fontSize: '16px', fontWeight: '800', color: '#1a202c', marginBottom: '10px', textTransform: 'uppercase' }}>
-                                1.0 Executive Audit Summary
+                                1.0 High-Density Surveillance Summary
                             </h2>
                             <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.7', color: '#2d3748', textAlign: 'justify' }}>
                                 Surveillance Window: <strong>{formatDate(stats?.dateRange?.start)}</strong> to <strong>{formatDate(stats?.dateRange?.end)}</strong>.
-                                This document provides a certified log of water quality metrics.
+                                This document provides a certified log of water quality metrics. The following graphs utilize <strong>High-Density Adaptive Sampling</strong> to ensure that all environmental fluctuations are captured and visualized with high fidelity, regardless of the inspection duration.
                             </p>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '500px 500px', gap: '30px', marginBottom: '50px', justifyContent: 'center' }}>
-                            <div style={{ border: '1px solid #edf2f7', padding: '20px', borderRadius: '8px', background: '#fff' }}>
-                                <h3 style={{ fontSize: '13px', fontWeight: '800', marginBottom: '20px', color: '#1a202c', textAlign: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px' }}>
-                                    PH & THERMAL ANALYSIS
-                                </h3>
-                                <LineChart width={460} height={220} data={stats?.history || []}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                                    <XAxis dataKey="date" hide />
-                                    <YAxis fontSize={11} stroke="#94a3b8" fontWeight="600" />
-                                    <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
-                                    <Line
-                                        name="pH Level"
-                                        type="monotone"
-                                        dataKey="avgPh"
-                                        stroke="var(--primary)"
-                                        strokeWidth={3}
-                                        dot={false}
-                                        isAnimationActive={false}
-                                    />
-                                    <Line
-                                        name="Temperature (°C)"
-                                        type="monotone"
-                                        dataKey="avgTemp"
-                                        stroke="#f43f5e"
-                                        strokeWidth={3}
-                                        dot={false}
-                                        isAnimationActive={false}
-                                    />
-                                </LineChart>
-                                <div style={{ display: 'flex', justifyContent: 'center', gap: '30px', marginTop: '15px', fontSize: '11px', fontWeight: '800' }}>
-                                    <span style={{ color: 'var(--primary)' }}>● PH LEVEL</span>
-                                    <span style={{ color: '#f43f5e' }}>● TEMP (°C)</span>
+                        {/* High-Fidelity 2+1 Graph Layout */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '30px', marginBottom: '50px' }}>
+                            <div style={{ display: 'flex', gap: '30px' }}>
+                                <div style={{ flex: 1, border: '1px solid #edf2f7', padding: '20px', borderRadius: '8px', background: '#fff' }}>
+                                    <h3 style={{ fontSize: '13px', fontWeight: '800', marginBottom: '20px', color: '#1a202c', textAlign: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px' }}>
+                                        PH LEVEL FLUCTUATIONS
+                                    </h3>
+                                    <LineChart width={460} height={220} data={stats?.history || []}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                                        <XAxis dataKey="timestamp" hide />
+                                        <YAxis domain={['6', '9']} fontSize={11} stroke="#94a3b8" tickFormatter={(val) => `${val} pH`} />
+                                        <Tooltip
+                                            labelFormatter={(val) => new Date(val).toLocaleString()}
+                                            formatter={(value) => [`${value} pH`, 'pH']}
+                                        />
+                                        <Line
+                                            name="pH"
+                                            type="monotone"
+                                            dataKey="ph"
+                                            stroke="var(--primary)"
+                                            strokeWidth={2.5}
+                                            dot={false}
+                                            isAnimationActive={false}
+                                        />
+                                    </LineChart>
+                                </div>
+                                <div style={{ flex: 1, border: '1px solid #edf2f7', padding: '20px', borderRadius: '8px', background: '#fff' }}>
+                                    <h3 style={{ fontSize: '13px', fontWeight: '800', marginBottom: '20px', color: '#1a202c', textAlign: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px' }}>
+                                        THERMAL STABILITY ANALYSIS (°C)
+                                    </h3>
+                                    <LineChart width={460} height={220} data={stats?.history || []}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                                        <XAxis dataKey="timestamp" hide />
+                                        <YAxis domain={['auto', 'auto']} fontSize={11} stroke="#94a3b8" tickFormatter={(val) => `${val}°C`} />
+                                        <Tooltip
+                                            labelFormatter={(val) => new Date(val).toLocaleString()}
+                                            formatter={(value) => [`${value} °C`, 'Temperature']}
+                                        />
+                                        <Line
+                                            name="Temp"
+                                            type="monotone"
+                                            dataKey="temperature"
+                                            stroke="#f43f5e"
+                                            strokeWidth={2.5}
+                                            dot={false}
+                                            isAnimationActive={false}
+                                        />
+                                    </LineChart>
                                 </div>
                             </div>
 
-                            <div style={{ border: '1px solid #edf2f7', padding: '20px', borderRadius: '8px', background: '#fff' }}>
-                                <h3 style={{ fontSize: '13px', fontWeight: '800', marginBottom: '20px', color: '#1a202c', textAlign: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px' }}>
-                                    TURBIDITY DISTRIBUTION
-                                </h3>
-                                <AreaChart width={460} height={220} data={stats?.history || []}>
-                                    <defs>
-                                        <linearGradient id="colorTurb" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
-                                            <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                                    <XAxis dataKey="date" hide />
-                                    <YAxis fontSize={11} stroke="#94a3b8" fontWeight="600" />
-                                    <Tooltip />
-                                    <Area
-                                        name="Turbidity"
-                                        type="monotone"
-                                        dataKey="avgTurb"
-                                        stroke="#f59e0b"
-                                        fill="url(#colorTurb)"
-                                        strokeWidth={3}
-                                        dot={false}
-                                        isAnimationActive={false}
-                                    />
-                                </AreaChart>
-                                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '15px', fontSize: '11px', fontWeight: '800', color: '#f59e0b' }}>
-                                    <span>● CLARITY INDEX (NTU)</span>
+                            <div style={{ display: 'flex', justifyContent: 'center' }}>
+                                <div style={{ border: '1px solid #edf2f7', padding: '20px', borderRadius: '8px', background: '#fff', width: '650px' }}>
+                                    <h3 style={{ fontSize: '13px', fontWeight: '800', marginBottom: '20px', color: '#1a202c', textAlign: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px' }}>
+                                        TURBIDITY DISTRIBUTION (NTU)
+                                    </h3>
+                                    <AreaChart width={610} height={220} data={stats?.history || []}>
+                                        <defs>
+                                            <linearGradient id="colorTurb" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
+                                                <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                                            </linearGradient>
+                                        </defs>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                                        <XAxis dataKey="timestamp" hide />
+                                        <YAxis domain={['auto', 'auto']} fontSize={11} stroke="#94a3b8" tickFormatter={(val) => `${val} NTU`} />
+                                        <Tooltip
+                                            labelFormatter={(val) => new Date(val).toLocaleString()}
+                                            formatter={(value) => [`${value} NTU`, 'Turbidity']}
+                                        />
+                                        <Area
+                                            name="Turbidity"
+                                            type="monotone"
+                                            dataKey="turbidity"
+                                            stroke="#f59e0b"
+                                            fill="url(#colorTurb)"
+                                            strokeWidth={2.5}
+                                            dot={false}
+                                            isAnimationActive={false}
+                                        />
+                                    </AreaChart>
                                 </div>
                             </div>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '620px 320px', gap: '40px', marginTop: 'auto', paddingBottom: '40px' }}>
-                            <div>
-                                <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#1a202c', marginBottom: '20px', textTransform: 'uppercase', borderLeft: '4px solid #1a202c', paddingLeft: '12px' }}>
-                                    2.0 Hardware Operational Log
-                                </h3>
-                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                                    <thead>
-                                        <tr style={{ borderBottom: '2px solid #1a202c', textAlign: 'left', background: '#f7fafc' }}>
-                                            <th style={{ padding: '12px' }}>ASSET</th>
-                                            <th style={{ padding: '12px' }}>CLASS</th>
-                                            <th style={{ padding: '12px' }}>HEALTH</th>
+                        {/* Audit Log Table */}
+                        <div style={{ marginTop: 'auto', paddingBottom: '30px' }}>
+                            <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#1a202c', marginBottom: '20px', textTransform: 'uppercase', borderLeft: '4px solid #1a202c', paddingLeft: '12px' }}>
+                                2.0 Operational Status Log
+                            </h3>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                                <thead>
+                                    <tr style={{ borderBottom: '2px solid #1a202c', textAlign: 'left', background: '#f7fafc' }}>
+                                        <th style={{ padding: '12px' }}>HARDWARE ASSET</th>
+                                        <th style={{ padding: '12px' }}>CLASS</th>
+                                        <th style={{ padding: '12px' }}>HEALTH</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {stats?.sensors?.concat(stats?.actuators || []).map((item, idx) => (
+                                        <tr key={idx} style={{ borderBottom: '1px solid #edf2f7' }}>
+                                            <td style={{ padding: '10px 12px', fontWeight: '700' }}>{item.name}</td>
+                                            <td style={{ padding: '10px 12px' }}>{item.type ? 'SENSOR' : 'ACTUATOR'}</td>
+                                            <td style={{
+                                                padding: '10px 12px',
+                                                fontWeight: '800',
+                                                color: (item.status?.toUpperCase() === 'ACTIF' || item.status?.toUpperCase() === 'ON' || item.status?.toUpperCase() === 'WORKING')
+                                                    ? '#059669' // Green for working
+                                                    : '#dc2626' // Red for broken/off
+                                            }}>
+                                                {item.status?.toUpperCase()}
+                                            </td>
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        {stats?.sensors?.concat(stats?.actuators || []).map((item, idx) => (
-                                            <tr key={idx} style={{ borderBottom: '1px solid #edf2f7' }}>
-                                                <td style={{ padding: '10px 12px', fontWeight: '700' }}>{item.name}</td>
-                                                <td style={{ padding: '10px 12px' }}>{item.type ? 'SENSOR' : 'ACTUATOR'}</td>
-                                                <td style={{ padding: '10px 12px', fontWeight: '800', color: (item.status === 'ACTIF' || item.status === 'ON') ? '#059669' : '#dc2626' }}>
-                                                    {item.status}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div style={{ textAlign: 'center' }}>
-                                <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#1a202c', marginBottom: '20px', textTransform: 'uppercase' }}>
-                                    3.0 Risk Assessment
-                                </h3>
-                                <div style={{ border: '4px solid #1a202c', padding: '30px' }}>
-                                    <div style={{ fontSize: '11px', color: '#718096', fontWeight: '900' }}>ANOMALIES</div>
-                                    <div style={{ fontSize: '64px', fontWeight: '900', color: '#b91c1c' }}>{stats?.anomalies || 0}</div>
-                                    <div style={{ fontSize: '12px', fontWeight: '700', borderTop: '2px solid #f1f5f9', paddingTop: '15px' }}>
-                                        {stats?.totalReadings || 0} SAMPLES
-                                    </div>
-                                </div>
-                            </div>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
 
-                        <div style={{ marginTop: '50px', paddingTop: '25px', borderTop: '2px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', fontSize: '10px', color: '#718096' }}>
+                        {/* Footer Disclaimer */}
+                        <div style={{ marginTop: '40px', paddingTop: '20px', borderTop: '2px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', fontSize: '10px', color: '#718096' }}>
                             <div>
-                                VERIFIED EXTRACT FROM AQUARIUM SURVEILLANCE DATABASE
+                                VERIFIED EXTRACT FROM AQUARIUM SURVEILLANCE DATABASE | {new Date().getFullYear()}
                             </div>
                             <div style={{ textAlign: 'right', color: '#1a202c', fontWeight: '800' }}>
                                 GENERATED: {new Date().toLocaleString()}
